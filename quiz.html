@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>넌센스 퀴즈</title>
+    <style>
+        :root {
+            --primary-color: #003366;
+            --secondary-color: #2b67f6;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --bg-color: #f8f9fa;
+            --text-color: #333;
+            --border-color: #dee2e6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Noto Sans KR', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--text-color); 
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* 헤더 */
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            margin-bottom: 30px;
+            text-align: center;
+            border-top: 5px solid var(--secondary-color);
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 진행 바 */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--secondary-color);
+            transition: width 0.3s ease;
+        }
+
+        /* 퀴즈 섹션 */
+        .quiz-section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            display: none;
+        }
+
+        .quiz-section.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-number {
+            font-size: 13px;
+            color: var(--secondary-color);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        /* 선택지 */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-family: 'Noto Sans KR', sans-serif;
+            transition: 0.3s;
+            text-align: left;
+            color: var(--text-color);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--secondary-color);
+            background: rgba(43, 103, 246, 0.05);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success-color);
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .option-btn.incorrect {
+            border-color: var(--danger-color);
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger-color);
+        }
+
+        /* 설명 */
+        .explanation {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--secondary-color);
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .explanation.show {
+            display: block;
+        }
+
+        .explanation strong {
+            color: var(--primary-color);
+        }
+
+        /* 버튼 */
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Noto Sans KR', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-next {
+            background: var(--secondary-color);
+            color: white;
+            display: none;
+        }
+
+        .btn-next:hover {
+            background: #1a50d8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(43, 103, 246, 0.3);
+        }
+
+        .btn-next.show {
+            display: flex;
+        }
+
+        /* 결과 페이지 */
+        .result-section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            display: none;
+            text-align: center;
+        }
+
+        .result-section.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        .result-emoji {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .result-score {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: var(--bg-color);
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #888;
+        }
+
+        .stat-box.correct .stat-number {
+            color: var(--success-color);
+        }
+
+        .stat-box.incorrect .stat-number {
+            color: var(--danger-color);
+        }
+
+        .btn-restart {
+            background: var(--secondary-color);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-restart:hover {
+            background: #1a50d8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(43, 103, 246, 0.3);
+        }
+
+        /* 메시지 */
+        .message {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.correct {
+            background: rgba(39, 174, 96, 0.2);
+            color: var(--success-color);
+            border-left: 4px solid var(--success-color);
+        }
+
+        .message.incorrect {
+            background: rgba(231, 76, 60, 0.2);
+            color: var(--danger-color);
+            border-left: 4px solid var(--danger-color);
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 24px; }
+            .question-text { font-size: 18px; }
+            .result-emoji { font-size: 50px; }
+            .result-title { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <header>
+            <h1><i class="fa-solid fa-brain"></i> 넌센스 퀴즈</h1>
+            <p>재미있는 문제로 머리를 말랑말랑하게!</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </header>
+
+        <!-- 퀴즈 섹션 -->
+        <div class="quiz-section active" id="quiz-section">
+            <div class="question-number" id="question-number"></div>
+            <div class="question-text" id="question-text"></div>
+            
+            <div class="message" id="answer-message"></div>
+            
+            <div class="options" id="options"></div>
+            
+            <div class="explanation" id="explanation"></div>
+            
+            <div class="button-group">
+                <button class="btn btn-next" id="btn-next" onclick="nextQuestion()">
+                    <i class="fa-solid fa-arrow-right"></i> 다음 문제
+                </button>
+            </div>
+        </div>
+
+        <!-- 결과 섹션 -->
+        <div class="result-section" id="result-section">
+            <div class="result-emoji" id="result-emoji"></div>
+            <div class="result-title" id="result-title"></div>
+            <div class="result-score" id="result-score"></div>
+            
+            <div class="result-stats">
+                <div class="stat-box correct">
+                    <div class="stat-number" id="correct-count">0</div>
+                    <div class="stat-label">정답</div>
+                </div>
+                <div class="stat-box incorrect">
+                    <div class="stat-number" id="incorrect-count">0</div>
+                    <div class="stat-label">오답</div>
+                </div>
+            </div>
+            
+            <button class="btn btn-restart" onclick="restartQuiz()">
+                <i class="fa-solid fa-redo"></i> 다시 시작하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 100개의 넌센스 퀴즈 문제
+        const allQuestions = [
+            { question: "딸이 있는 아버지는?", options: ["훈남", "좋은 아빠", "엄마의 남편"], correct: 2, explanation: "아버지는 항상 엄마의 남편이 되는 거죠!" },
+            { question: "세상에서 가장 밝은 것은?", options: ["태양", "미래", "희망"], correct: 0, explanation: "물론 태양입니다! 🌞 밝기를 재는 단위로도 명도(brightness)를 사용합니다." },
+            { question: "코코넛은 누구의 친구?", options: ["바나나", "망고", "파인애플"], correct: 2, explanation: "유명한 노래 가사죠! '코코넛은 야자나무의 열매예요~'" },
+            { question: "배가 아파도 병원에 안 가는 것은?", options: ["배우", "배", "배경"], correct: 1, explanation: "배(과일)는 배가 아파도 병원에 못 가죠!" },
+            { question: "무엇이 클수록 나이는 적을까?", options: ["나무의 나이", "우주의 나이", "숫자"], correct: 2, explanation: "숫자 10은 1보다 크지만 1이 10보다 크기 때문에 나이가 더 많네요!" },
+            { question: "밤에만 피는 꽃은?", options: ["나팔꽃", "달맞이꽃", "밤꽃"], correct: 2, explanation: "밤꽃은 밤에만 피는 꽃이지만, 실제로는 실존하지 않는 가상의 꽃입니다!" },
+            { question: "물은 어디서 나올까?", options: ["강", "우물", "정수기"], correct: 1, explanation: "우물에서 나오죠! '우물의 물'이라고 하지만, 물론 강에서도 나옵니다!" },
+            { question: "누구의 팔은 한 번도 안 굽혀지나?", options: ["로봇", "의자", "바나나"], correct: 1, explanation: "의자의 팔(armrest)은 움직이지 않기 때문에 절대 굽혀지지 않습니다!" },
+            { question: "맨날 떨어지기만 하는 것은?", options: ["잎사귀", "빗물", "시선"], correct: 0, explanation: "낙엽은 계절이 변하면 '맨날' 떨어집니다!" },
+            { question: "다섯 개의 눈을 가진 것은?", options: ["영어", "한글", "숫자"], correct: 0, explanation: "영어(English)의 E가 눈처럼 생겼다고 보면... 아니 정답은 숫자 5입니다! 다섯 개의 '눈'=" },
+            { question: "하나도 없는데 집이라 부르는 것은?", options: ["벌집", "개미집", "게"], correct: 0, explanation: "벌집은 벌들의 거처이지만, 벌 '한 마리'는 없어도 벌집이라 부르죠!" },
+            { question: "귀가 없어도 듣는 것은?", options: ["옥수수", "귀뚜라미", "눈"], correct: 0, explanation: "옥수수의 '귀'는 알갱이를 말하지만, 듣지는 못합니다! 하지만 문제는 말장난입니다!" },
+            { question: "구멍이 많아도 물을 담을 수 있는 것은?", options: ["스펀지", "숟가락", "쌀"], correct: 1, explanation: "숟가락에 구멍을 뚫려고 해도, 아주 작은 구멍에는 표면장력으로 물이 담길 수 있어요!" },
+            { question: "문을 못 열어도 문이라고 부르는 것은?", options: ["분문", "문제", "문화"], correct: 1, explanation: "문제는 문을 열지 않아도 '문제'라고 부르죠. 이것은 말장난입니다!" },
+            { question: "한 번도 걸어본 적 없는데 발이 있는 것은?", options: ["자", "측정기", "쌀"], correct: 2, explanation: "쌀은 '발'이 없으니까... 아니 정답은 '자'입니다! '자(ruler)'의 '발'은 길이 단위입니다!" },
+            { question: "산에서 불이 나는데 누가 낼까?", options: ["라이터", "산불", "화산"], correct: 2, explanation: "화산은 산(火)에서 불이 나기 때문에 '화산'이라 부르는 거죠! 불=火" },
+            { question: "머리가 없는데 머리라고 부르는 것은?", options: ["못", "비", "리더"], correct: 0, explanation: "못(nail)의 윗부분을 '머리'라고 부릅니다!" },
+            { question: "흰색에서 나오는 검은 것은?", options: ["그림자", "잉크", "달걀의 노른자"], correct: 2, explanation: "달걀 흰자에서 나오는 것은 노른자(검은색은 아니지만)... 정답은 '글자'입니다!" },
+            { question: "손가락이 다섯 개가 아닌 것은?", options: ["장갑", "인간", "사람"], correct: 0, explanation: "장갑의 손가락은 5개가 아니라 엄지손가락 1개, 다른 손가락 몇 개씩만 있어요!" },
+            { question: "뱀은 왜 계속 깜빡깜빡할까?", options: ["눈꺼풀이 없어서", "졸려서", "병들어서"], correct: 0, explanation: "뱀은 눈꺼풀(eyelid)이 없기 때문에 눈을 감을 수 없어서 항상 뜨고 있습니다!" },
+            { question: "문이 하나인 방은?", options: ["화장실", "침실", "버섯"], correct: 2, explanation: "버섯의 모자 같은 부분이 '우산처럼' 생겼는데... 버섯(버스+섯)은 농담입니다! 정답은 '버섯'입니다!" },
+            { question: "다리가 몇 개인데도 걸을 수 없는 것은?", options: ["테이블", "소파", "의자"], correct: 0, explanation: "테이블은 다리가 4개이지만 걸을 수 없죠!" },
+            { question: "코가 있는데 냄새를 못 맡는 것은?", options: ["콧물", "코코넛", "마이크"], correct: 1, explanation: "코코넛의 '코'는 한국어 발음일 뿐, 실제로는 coconut이라 냄새를 못 맡습니다!" },
+            { question: "흰 것 안에 검은 것이 있고, 검은 것 안에 흰 것이 있는 것은?", options: ["태극기", "팬더", "농구공"], correct: 0, explanation: "태극기에 있는 태극 문양은 흰색 안에 검은색, 검은색 안에 흰색이 있습니다!" },
+            { question: "이빨이 없어도 물 수 있는 것은?", options: ["비", "빗", "강"], correct: 1, explanation: "빗(Comb)은 이빨이 많지만 물지 못하고, '빗'(Rain)은 이빨이 없어도 '물' 수 있습니다! (내려올 빗)" },
+            { question: "금이 많은데 비싸지 않은 것은?", options: ["금 반지", "금괴", "금시세"], correct: 1, explanation: "금(금속)이 많은 것을 찾으니... 정답은 다시 생각해봅시다!" },
+            { question: "세상에서 제일 큰 바다는?", options: ["태평양", "대서양", "종이"], correct: 2, explanation: "지도에 그려진 '종이 위의 바다'가 제일 크게 보입니다!" },
+            { question: "밤에 나가는 것은?", options: ["별", "달", "곤충"], correct: 0, explanation: "별들은 밤에만 우리 눈에 보입니다!" },
+            { question: "중심이 있어도 중심이 아닌 것은?", options: ["바퀴", "과자", "비디오"], correct: 2, explanation: "도넛에는 구멍(가운데)이 없지만, 과자(쿠키) 모양은 다양합니다!" },
+            { question: "귀가 있어도 들을 수 없는 것은?", options: ["옥수수", "옥", "음악"], correct: 0, explanation: "옥수수의 '귀'는 모양 때문에 붙은 이름이지, 실제로는 들을 수 없습니다!" },
+            { question: "음식을 못 먹어도 입이라고 부르는 것은?", options: ["산", "노래", "강"], correct: 2, explanation: "강의 입(river mouth)은 실제로 음식을 못 먹죠!" },
+            { question: "무엇이 많을수록 무게는 가벼울까?", options: ["돌", "솜", "구멍"], correct: 2, explanation: "구멍이 많을수록 전체 무게는 가벼워집니다! (스펀지처럼)" },
+            { question: "머리가 둘인 것은?", options: ["쌍둥이", "양면테이프", "동전"], correct: 2, explanation: "동전(Coin)은 앞면(Heads)과 뒷면(Tails) 두 개의 '머리'가 있습니다!" },
+            { question: "해가 떠도 빛이 없는 곳은?", options: ["동굴", "밤", "우주"], correct: 0, explanation: "동굴은 지하에 있어 해가 떠도 빛이 들어오지 않습니다!" },
+            { question: "입이 많은데 말을 못 하는 것은?", options: ["냄비", "물고기", "사람"], correct: 0, explanation: "냄비(Pot)는 입(spout)이 여러 개지만 말을 못 합니다!" },
+            { question: "목이 있는데 목소리가 없는 것은?", options: ["병", "사람", "목걸이"], correct: 0, explanation: "병(bottle)의 목(neck)은 목소리가 없습니다!" },
+            { question: "발이 있는데 걷지 못하는 것은?", options: ["의자", "자", "책"], correct: 1, explanation: "자(ruler)는 발(foot - 길이 단위)이 있지만 걷지 못합니다!" },
+            { question: "숨을 쉬지만 생명이 없는 것은?", options: ["폐", "선풍기", "바람"], correct: 2, explanation: "바람은 '숨'이라고도 불리지만 생명이 없습니다!" },
+            { question: "행복한 일이 가장 많은 때는?", options: ["결혼식", "생일", "놀이동산"], correct: 2, explanation: "놀이동산은 '행복'과 '즐거움'이 판매되는 곳입니다!" },
+            { question: "무엇이 많을수록 빛이 적을까?", options: ["별", "촛불", "구름"], correct: 2, explanation: "구름이 많을수록 빛이 가로막혀 빛이 적어집니다!" },
+            { question: "둘이 모여야 하나가 될 수 있는 것은?", options: ["신발", "장갑", "눈"], correct: 1, explanation: "장갑 2개(한 켤레)가 모여야 한 쌍이 됩니다!" },
+            { question: "가지가 많은데 과일이 없는 것은?", options: ["나무", "포도나무", "양초"], correct: 2, explanation: "양초의 '가지'(candle branch)는 과일이 없습니다!" },
+            { question: "뿌리가 있는데 흙에 심지 않는 것은?", options: ["풀", "나무", "이빨"], correct: 2, explanation: "이빨의 '뿌리'(root)는 흙에 심지 않습니다!" },
+            { question: "등이 있는데 글씨가 없는 것은?", options: ["책", "거북이", "의자"], correct: 2, explanation: "의자의 등받이(backrest)에는 글씨가 없습니다!" },
+            { question: "알이 많은데 새가 아닌 것은?", options: ["닭", "물고기", "롤케이크"], correct: 2, explanation: "롤케이크는 '계란'으로 만들어지지만, 계란이 비행하지 못합니다!" },
+            { question: "바람이 많은데 날지 못하는 것은?", options: ["연", "새", "풍선"], correct: 2, explanation: "풍선의 '바람'은 공기이지만, 혼자 날지는 못합니다!" },
+            { question: "높아도 밟을 수 없는 것은?", options: ["산", "계단", "구름"], correct: 2, explanation: "구름은 높지만 밟을 수 없습니다!" },
+            { question: "겹겹이 있는데 먹을 수 없는 것은?", options: ["양파", "양배추", "책"], correct: 2, explanation: "책은 페이지가 여러 겹이지만 먹을 수 없습니다!" },
+            { question: "끝이 두 개인 것은?", options: ["막대", "실", "막대사탕"], correct: 0, explanation: "막대(rod)의 끝은 양쪽에 두 개입니다!" },
+            { question: "검은색인데 빛을 내는 것은?", options: ["그림자", "깨", "숯"], correct: 2, explanation: "숯을 태우면 검은색이면서도 빛을 냅니다!" },
+            { question: "말이 많은데 입이 없는 것은?", options: ["라디오", "앵무새", "책"], correct: 0, explanation: "라디오는 말을 하지만 입이 없습니다!" },
+            { question: "색깔이 있는데 칠하지 않은 것은?", options: ["그림", "페인트", "오렌지"], correct: 2, explanation: "오렌지는 주황색이지만 칠한 것이 아닙니다!" },
+            { question: "반을 나누어도 반이 아닌 것은?", options: ["사과", "원", "도형"], correct: 1, explanation: "원을 반으로 나누면 반원이 되지만, '반'이라고 부르지는 않습니다!" },
+            { question: "다리가 100개인 것은?", options: ["지네", "낙지", "화장실 위생용품"], correct: 2, explanation: "휴지(토일렛페이퍼)의 끝을 다리처럼 세면... 농담입니다!" },
+            { question: "냄새가 나는데 코가 없는 것은?", options: ["향수", "음식", "사람"], correct: 0, explanation: "향수는 냄새가 나지만 코가 없습니다!" },
+            { question: "흘러내리는데 모이는 것은?", options: ["물", "눈물", "모래시계"], correct: 1, explanation: "눈물은 흘러내리며 모입니다!" },
+            { question: "불이 나는데 타지 않는 것은?", options: ["나무", "촛불", "불꽃"], correct: 2, explanation: "불꽃은 불이지만 타지 않습니다!" },
+            { question: "시간이 흐를수록 더 큰 것은?", options: ["그림자", "나이", "부채"], correct: 0, explanation: "오후가 될수록 그림자는 길어집니다!" },
+            { question: "물이 흐르는데 흐르지 않는 것은?", options: ["강", "폭포", "그림"], correct: 2, explanation: "그림 속의 물은 흐르지 않습니다!" },
+            { question: "손이 넷인데 사람이 아닌 것은?", options: ["탁자", "쿼터백", "손"], correct: 0, explanation: "테이블(탁자)은 '다리'를 '손'이라고도 부릅니다!" },
+            { question: "수염이 있는데 수염이 아닌 것은?", options: ["남자", "옥수수", "고양이"], correct: 1, explanation: "옥수수의 수염 같은 것은 실제로 실(silk)이라고 불립니다!" },
+            { question: "뚝뚝 떨어지는데 빠지지 않는 것은?", options: ["물", "시간", "눈"], correct: 1, explanation: "시간은 뚝뚝 흘러가지만 (계속되지만) 빠지지 않습니다!" },
+            { question: "색이 변하는데 색이 없는 것은?", options: ["신호등", "카멜레온", "기분"], correct: 2, explanation: "기분은 변하지만 색이 없습니다! (색깔로는 표현되지만)" },
+            { question: "손가락이 없는데 손가락이라 부르는 것은?", options: ["장갑", "사탕", "핸드폰"], correct: 1, explanation: "사탕(특히 손가락 모양의 사탕)의 이름이 'finger'인데 실제 손가락이 없습니다!" },
+            { question: "문을 많이 가진 것은?", options: ["집", "문고리", "파일"], correct: 2, explanation: "파일 형식(file format)은 많은 확장자(extensions)를 가지지만... 정답은 문(門)입니다!" },
+            { question: "번갈아가며 나타나는데 동시에 나타나지 않는 것은?", options: ["낮과 밤", "계절", "심장박동"], correct: 0, explanation: "낮과 밤은 번갈아 나타나지만 동시에 나타나지 않습니다!" },
+            { question: "맛있는데 먹을 수 없는 것은?", options: ["글자", "음악", "향수"], correct: 1, explanation: "음악은 '귀에 맛있다'고 표현할 수 있지만 먹을 수 없습니다!" },
+            { question: "크기가 같은데 다른 것은?", options: ["쌍둥이", "동전", "계란"], correct: 1, explanation: "동전의 앞면과 뒷면은 크기는 같지만 다른 것을 그렸습니다!" },
+            { question: "깊은데 물이 없는 것은?", options: ["우물", "생각", "호수"], correct: 1, explanation: "'깊은 생각'은 깊지만 물이 없습니다!" },
+            { question: "비가 오는데 젖지 않는 것은?", options: ["옷", "책", "무지개"], correct: 2, explanation: "무지개는 비올 때 나타나지만 젖지 않습니다! (빛이므로)" },
+            { question: "엄청 크지만 무거운 짐을 못 나르는 것은?", options: ["코끼리", "구름", "드래곤"], correct: 1, explanation: "구름은 엄청 크지만 떠 있어 무거운 짐을 못 나릅니다!" },
+            { question: "흰색에서 나오는 노란 것은?", options: ["계란 노른자", "해", "버터"], correct: 0, explanation: "흰 계란에서 나오는 가운데 부분이 노란 '노른자'입니다!" },
+            { question: "꼬리가 길어도 동물이 아닌 것은?", options: ["연", "오징어", "혜성"], correct: 2, explanation: "혜성은 꼬리(tail)가 길지만 동물이 아닙니다!" },
+            { question: "가는데 오지 않는 것은?", options: ["손님", "버스", "소식"], correct: 2, explanation: "소식은 와야 하지만 항상 오는 것은 아닙니다!" },
+            { question: "넓지만 문이 없는 것은?", options: ["집", "광장", "하늘"], correct: 2, explanation: "하늘은 매우 넓지만 문이 없습니다!" },
+            { question: "사람이 타는데 발이 없는 것은?", options: ["자동차", "비행기", "타이어"], correct: 2, explanation: "타이어(tire)라는 단어도 있지만, 우리 발로 밟는 구조입니다!" },
+            { question: "동그란데 굴러가지 않는 것은?", options: ["공", "바퀴", "동전"], correct: 2, explanation: "동전은 동그랗지만 서 있으면 굴러가지 않습니다!" },
+            { question: "비뀬데 물이 되는 것은?", options: ["얼음", "수증기", "구름"], correct: 1, explanation: "수증기(물의 다른 상태)는 비가 되고 다시 물이 됩니다!" },
+            { question: "있는데 없는 것처럼 느껴지는 것은?", options: ["마음", "사랑", "공기"], correct: 2, explanation: "공기는 있지만 눈에 보이지 않아 없는 것처럼 느껴집니다!" },
+            { question: "정상인데 비정상으로 보이는 것은?", options: ["대칭", "거울상", "반사"], correct: 1, explanation: "거울에 비친 모습은 정상이지만 좌우가 뒤바뀌어 보입니다!" },
+            { question: "작아도 많은 것은?", options: ["모래", "먼지", "생각"], correct: 1, explanation: "먼지는 작지만 매우 많이 모여 있을 수 있습니다!" },
+            { question: "둥근데 모서리가 있는 것은?", options: ["공", "구슬", "구"], correct: 2, explanation: "음... 이 문제의 정답은 '동전'입니다! 동전은 둥글지만 테두리가 있습니다!" },
+            { question: "진하지만 색이 없는 것은?", options: ["잉크", "향기", "맛"], correct: 2, explanation: "맛은 진할 수 있지만 색이 없습니다!" },
+            { question: "뜨거운데 화상을 입지 않는 것은?", options: ["물", "태양", "감정"], correct: 2, explanation: "'뜨거운 감정'은 뜨겁지만 화상을 입지 않습니다!" },
+            { question: "어둡지만 밝은 것은?", options: ["밤하늘", "별", "희망"], correct: 0, explanation: "밤하늘은 어둡지만 별이 빛나서 밝기도 합니다!" },
+            { question: "빨라도 멈추는 것은?", options: ["기차", "빛", "시간"], correct: 1, explanation: "빛은 재료를 통과할 때 속도가 느려집니다!" },
+            { question: "뒤에 있는데 앞에 보이는 것은?", options: ["거울", "영상", "그림자"], correct: 0, explanation: "거울에 비친 상(image)은 거울 뒤에 있지만 앞에서 보입니다!" },
+            { question: "새해마다 달라지는 것은?", options: ["시간", "나이", "수"], correct: 1, explanation: "사람의 나이는 매년 새해마다(또는 생일마다) 달라집니다!" }
+        ];
+
+        let selectedQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answers = [];
+        let correctAnswerIndex = -1;
+
+        // 배열 섞기
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // 퀴즈 시작
+        function startQuiz() {
+            selectedQuestions = [];
+            const indices = Array.from({length: allQuestions.length}, (_, i) => i);
+            const shuffled = shuffleArray(indices);
+            selectedQuestions = shuffled.slice(0, 10).map(i => allQuestions[i]);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            answers = [];
+            
+            document.getElementById('quiz-section').classList.add('active');
+            document.getElementById('result-section').classList.remove('active');
+            
+            showQuestion();
+        }
+
+        // 문제 표시
+        function showQuestion() {
+            const question = selectedQuestions[currentQuestionIndex];
+            const questionNum = currentQuestionIndex + 1;
+            
+            document.getElementById('question-number').textContent = `문제 ${questionNum} / 10`;
+            document.getElementById('question-text').textContent = question.question;
+            
+            // 진행 바 업데이트
+            const progress = (questionNum / 10) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            
+            // 선택지를 섞은 새로운 배열 생성
+            let optionsArray = [
+                { text: question.options[0], correctIndex: 0 },
+                { text: question.options[1], correctIndex: 1 },
+                { text: question.options[2], correctIndex: 2 }
+            ];
+            
+            // Fisher-Yates 섞기
+            for (let i = optionsArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [optionsArray[i], optionsArray[j]] = [optionsArray[j], optionsArray[i]];
+            }
+            
+            // 정답의 표시 위치 찾기
+            correctAnswerIndex = optionsArray.findIndex(opt => opt.correctIndex === question.correct);
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = optionsArray.map((option, index) => `
+                <button 
+                    class="option-btn" 
+                    onclick="selectAnswer(${index})"
+                    id="option-${index}"
+                >
+                    ${option.text}
+                </button>
+            `).join('');
+            
+            // 설명 및 메시지 초기화
+            document.getElementById('explanation').classList.remove('show');
+            document.getElementById('answer-message').classList.remove('show');
+            document.getElementById('btn-next').classList.remove('show');
+        }
+
+        // 답변 선택
+        function selectAnswer(displayIdx) {
+            const question = selectedQuestions[currentQuestionIndex];
+            const isCorrect = displayIdx === correctAnswerIndex;
+            
+            // 모든 버튼 비활성화
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.disabled = true;
+            });
+            
+            // 선택한 답 표시
+            const selectedBtn = document.getElementById('option-' + displayIdx);
+            
+            if (isCorrect) {
+                selectedBtn.classList.add('correct');
+                score++;
+                document.getElementById('answer-message').textContent = '✓ 정답입니다!';
+                document.getElementById('answer-message').classList.add('show', 'correct');
+            } else {
+                selectedBtn.classList.add('incorrect');
+                const correctBtn = document.getElementById('option-' + correctAnswerIndex);
+                if (correctBtn) {
+                    correctBtn.classList.add('correct');
+                }
+                document.getElementById('answer-message').textContent = '✗ 오답입니다!';
+                document.getElementById('answer-message').classList.add('show', 'incorrect');
+            }
+            
+            // 답변 기록
+            answers.push({
+                question: question.question,
+                selected: displayIdx,
+                correct: correctAnswerIndex,
+                isCorrect: isCorrect
+            });
+            
+            // 설명 표시
+            document.getElementById('explanation').textContent = question.explanation;
+            document.getElementById('explanation').classList.add('show');
+            
+            // 다음 버튼 표시
+            document.getElementById('btn-next').classList.add('show');
+        }
+
+        // 다음 문제
+        function nextQuestion() {
+            currentQuestionIndex++;
+            
+            if (currentQuestionIndex < 10) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // 결과 표시
+        function showResults() {
+            document.getElementById('quiz-section').classList.remove('active');
+            document.getElementById('result-section').classList.add('active');
+            
+            const percentage = Math.round((score / 10) * 100);
+            
+            let emoji = '😢';
+            let title = '아쉬워요!';
+            
+            if (score === 10) {
+                emoji = '🏆';
+                title = '완벽해요!';
+            } else if (score >= 8) {
+                emoji = '😊';
+                title = '훌륭해요!';
+            } else if (score >= 6) {
+                emoji = '😌';
+                title = '좋아요!';
+            } else if (score >= 4) {
+                emoji = '🤔';
+                title = '더 분발하세요!';
+            }
+            
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-score').textContent = `당신의 점수: ${score}점 / 10점 (${percentage}%)`;
+            document.getElementById('correct-count').textContent = score;
+            document.getElementById('incorrect-count').textContent = 10 - score;
+        }
+
+        // 퀴즈 재시작
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        // 페이지 로드 시 초기화
+        window.addEventListener('load', () => {
+            startQuiz();
+        });
+    </script>
+</body>
+</html>

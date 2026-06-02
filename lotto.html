@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로또 번호 생성기</title>
+    <!-- Tailwind CSS 불러오기 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 폭죽 효과 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        /* 번호 공이 튀어나오는 애니메이션 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0) translateY(50px) rotate(-180deg); }
+            60% { transform: scale(1.1) rotate(10deg); }
+            80% { transform: scale(0.95) rotate(-5deg); }
+            100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+        }
+        /* 행이 슬라이드되며 나타나는 애니메이션 */
+        @keyframes rowSlide {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .ball-animate {
+            animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+            transition: transform 0.2s ease;
+            /* 입체감을 위한 내부 그림자 */
+            box-shadow: inset -4px -4px 8px rgba(0,0,0,0.25), inset 4px 4px 8px rgba(255,255,255,0.3), 0 6px 10px rgba(0,0,0,0.15);
+        }
+        .ball-animate:hover {
+            transform: scale(1.2) rotate(10deg);
+        }
+        .row-animate {
+            animation: rowSlide 0.4s ease-out forwards;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8">
+        <!-- 헤더 영역 -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-white mb-2">🍀 로또 번호 생성기</h1>
+            <p class="text-gray-300 text-sm">실행 버튼을 누르면 5게임이 자동 생성됩니다.</p>
+        </div>
+
+        <!-- 실행 버튼 -->
+        <button id="generateBtn" 
+                class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg transition duration-200 ease-in-out transform hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-purple-500 mb-8">
+            번호 5게임 추첨하기
+        </button>
+
+        <!-- 결과 출력 영역 -->
+        <div id="resultContainer" class="space-y-4">
+            <div class="text-center text-gray-400 py-8" id="emptyState"> <!-- 자바스크립트를 통해 여기에 번호들이 추가됩니다. -->
+                아직 생성된 번호가 없습니다. <br>버튼을 눌러주세요!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 로또 번호 한 게임(6개) 생성 함수
+        function generateSingleGame() {
+            const numbers = new Set();
+            while (numbers.size < 6) {
+                const randomNum = Math.floor(Math.random() * 45) + 1;
+                numbers.add(randomNum);
+            }
+            // 오름차순 정렬하여 반환
+            return Array.from(numbers).sort((a, b) => a - b);
+        }
+
+        // 번호에 따른 색상 클래스 반환 함수 (한국 로또 기준 색상)
+        function getBallColorClass(number) {
+            if (number <= 10) return 'bg-gradient-to-br from-yellow-300 to-yellow-500 text-yellow-950'; // 노란색
+            if (number <= 20) return 'bg-gradient-to-br from-blue-400 to-blue-600 text-white';      // 파란색
+            if (number <= 30) return 'bg-gradient-to-br from-red-400 to-red-600 text-white';       // 빨간색
+            if (number <= 40) return 'bg-gradient-to-br from-slate-500 to-slate-700 text-white';      // 메탈릭 슬레이트
+            return 'bg-gradient-to-br from-green-400 to-green-600 text-white';                       // 녹색
+        }
+
+        // 실행 버튼 클릭 이벤트 설정
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            const resultContainer = document.getElementById('resultContainer');
+            
+            // 기존 결과 초기화
+            resultContainer.innerHTML = '';
+
+            // 5게임 생성 및 화면에 렌더링
+            for (let i = 0; i < 5; i++) {
+                const gameNumbers = generateSingleGame();
+                
+                // 각 게임을 담을 행(Row) 요소 생성
+                const gameRow = document.createElement('div');
+                gameRow.className = 'flex items-center justify-between bg-gray-700/50 p-3 rounded-lg border border-gray-600 row-animate shadow-inner';
+                gameRow.style.animationDelay = `${i * 0.15}s`;
+                
+                // 게임 번호(1, 2, 3, 4, 5) 라벨
+                const label = document.createElement('span');
+                label.className = 'font-bold text-purple-400 mr-2 w-4';
+                label.textContent = i + 1;
+                gameRow.appendChild(label);
+
+                // 번호 공들을 담을 컨테이너
+                const ballsContainer = document.createElement('div');
+                ballsContainer.className = 'flex space-x-2';
+
+                // 각 번호를 공(Ball) 형태로 생성
+                gameNumbers.forEach((num, index) => {
+                    const ball = document.createElement('div');
+                    const colorClass = getBallColorClass(num);
+                    
+                    // 공의 기본 스타일 및 애니메이션 설정 (순차적으로 나타나도록 딜레이 적용)
+                    ball.className = `relative overflow-hidden w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-bold text-sm sm:text-lg ball-animate ${colorClass}`;
+                    ball.style.animationDelay = `${(i * 0.15) + (index * 0.1) + 0.2}s`;
+                    
+                    // 광택 효과 오버레이
+                    const shine = document.createElement('div');
+                    shine.className = 'absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/40 to-transparent pointer-events-none';
+                    
+                    const numText = document.createElement('span');
+                    numText.className = 'relative z-10 drop-shadow-sm';
+                    numText.textContent = num;
+
+                    ball.appendChild(shine);
+                    ball.appendChild(numText);
+                    ballsContainer.appendChild(ball);
+                });
+
+                gameRow.appendChild(ballsContainer);
+                resultContainer.appendChild(gameRow);
+            }
+
+            // 모든 공이 나타난 후(약 1.5초) 폭죽 효과 실행
+            setTimeout(() => {
+                const duration = 2 * 1000;
+                const end = Date.now() + duration;
+
+                (function frame() {
+                    confetti({
+                        particleCount: 3,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0, y: 0.6 },
+                        colors: ['#3b82f6', '#facc15', '#ef4444', '#22c55e']
+                    });
+                    confetti({
+                        particleCount: 3,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1, y: 0.6 },
+                        colors: ['#3b82f6', '#facc15', '#ef4444', '#22c55e']
+                    });
+
+                    if (Date.now() < end) {
+                        requestAnimationFrame(frame);
+                    }
+                }());
+            }, 1500);
+        });
+    </script>
+</body>
+</html>

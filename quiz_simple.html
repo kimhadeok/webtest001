@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>넌센스 퀴즈</title>
+    <style>
+        body { 
+            font-family: 'Arial', sans-serif; 
+            background: linear-gradient(135deg, #667eea, #764ba2); 
+            margin: 0; 
+            padding: 20px; 
+            color: #333; 
+        }
+        .container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+        }
+        header { 
+            text-align: center; 
+            margin-bottom: 30px; 
+        }
+        header h1 { 
+            color: #003366; 
+            margin: 0; 
+        }
+        header p { 
+            color: #666; 
+            margin: 5px 0 0 0; 
+        }
+        .progress { 
+            background: #ddd; 
+            height: 8px; 
+            border-radius: 4px; 
+            margin-top: 15px; 
+            overflow: hidden; 
+        }
+        .progress-bar { 
+            background: #2b67f6; 
+            height: 100%; 
+            width: 0%; 
+            transition: width 0.3s; 
+        }
+        .content { 
+            margin-top: 20px; 
+        }
+        .hidden { 
+            display: none; 
+        }
+        .visible { 
+            display: block; 
+        }
+        .q-text { 
+            font-size: 20px; 
+            font-weight: bold; 
+            color: #003366; 
+            margin: 20px 0; 
+        }
+        .q-num { 
+            font-size: 12px; 
+            color: #2b67f6; 
+            font-weight: bold; 
+        }
+        .msg { 
+            padding: 10px; 
+            border-radius: 6px; 
+            margin-bottom: 15px; 
+            display: none; 
+        }
+        .msg.correct { 
+            background: #d4edda; 
+            color: #155724; 
+            border: 1px solid #c3e6cb; 
+        }
+        .msg.incorrect { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border: 1px solid #f5c6cb; 
+        }
+        .msg.show { 
+            display: block; 
+        }
+        .opts { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+            margin-bottom: 15px; 
+        }
+        .opt-btn { 
+            padding: 12px; 
+            border: 2px solid #ddd; 
+            background: white; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            text-align: left; 
+            font-size: 15px; 
+            transition: 0.3s; 
+        }
+        .opt-btn:hover { 
+            border-color: #2b67f6; 
+            background: #f0f4ff; 
+        }
+        .opt-btn:disabled { 
+            cursor: not-allowed; 
+        }
+        .opt-btn.correct { 
+            border-color: #27ae60; 
+            background: #d4edda; 
+            color: #155724; 
+            font-weight: bold; 
+        }
+        .opt-btn.incorrect { 
+            border-color: #e74c3c; 
+            background: #f8d7da; 
+            color: #721c24; 
+        }
+        .exp { 
+            background: #f5f5f5; 
+            padding: 12px; 
+            border-radius: 6px; 
+            border-left: 4px solid #2b67f6; 
+            margin-bottom: 15px; 
+            font-size: 14px; 
+            line-height: 1.6; 
+            display: none; 
+        }
+        .exp.show { 
+            display: block; 
+        }
+        .btn { 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 15px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.3s; 
+            display: none; 
+        }
+        .btn.show { 
+            display: block; 
+        }
+        .btn-next { 
+            background: #2b67f6; 
+            color: white; 
+            width: 100%; 
+        }
+        .btn-next:hover { 
+            background: #1a50d8; 
+        }
+        .result { 
+            text-align: center; 
+            display: none; 
+        }
+        .result.show { 
+            display: block; 
+        }
+        .result-emoji { 
+            font-size: 50px; 
+        }
+        .result-title { 
+            font-size: 24px; 
+            font-weight: bold; 
+            color: #003366; 
+            margin-bottom: 10px; 
+        }
+        .result-score { 
+            font-size: 18px; 
+            color: #666; 
+            margin-bottom: 20px; 
+        }
+        .stats { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            margin-bottom: 20px; 
+        }
+        .stat { 
+            background: #f5f5f5; 
+            padding: 15px; 
+            border-radius: 6px; 
+            text-align: center; 
+        }
+        .stat-num { 
+            font-size: 32px; 
+            font-weight: bold; 
+            margin-bottom: 5px; 
+        }
+        .stat-label { 
+            font-size: 12px; 
+            color: #888; 
+        }
+        .btn-restart { 
+            background: #2b67f6; 
+            color: white; 
+            width: 100%; 
+        }
+        .btn-restart:hover { 
+            background: #1a50d8; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧠 넌센스 퀴즈</h1>
+            <p>재미있는 문제로 머리를 말랑말랑하게!</p>
+            <div class="progress"><div class="progress-bar" id="bar"></div></div>
+        </header>
+        
+        <div class="content">
+            <div id="quiz" class="visible">
+                <div class="q-num" id="qnum"></div>
+                <div class="q-text" id="qtext"></div>
+                <div class="msg" id="msg"></div>
+                <div class="opts" id="opts"></div>
+                <div class="exp" id="exp"></div>
+                <button class="btn btn-next" id="next" onclick="nextQuestion()">다음 문제</button>
+            </div>
+            
+            <div id="result" class="result">
+                <div class="result-emoji" id="emoji"></div>
+                <div class="result-title" id="title"></div>
+                <div class="result-score" id="score"></div>
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-num" id="correct" style="color: #27ae60;">0</div>
+                        <div class="stat-label">정답</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-num" id="incorrect" style="color: #e74c3c;">0</div>
+                        <div class="stat-label">오답</div>
+                    </div>
+                </div>
+                <button class="btn btn-restart show" onclick="startQuiz()">다시 시작하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {q:"딸이 있는 아버지는?",o:["훈남","좋은 아빠","엄마의 남편"],c:2,e:"아버지는 항상 엄마의 남편입니다!"},
+            {q:"배가 아파도 병원에 안 가는 것은?",o:["배우","배","배경"],c:1,e:"배(과일)는 병원에 못 가죠!"},
+            {q:"무엇이 클수록 나이는 적을까?",o:["나무의 나이","우주의 나이","숫자"],c:2,e:"숫자 10은 1보다 크지만 나이는 적습니다!"},
+            {q:"밤에만 피는 꽃은?",o:["나팔꽃","달맞이꽃","밤꽃"],c:2,e:"밤꽃은 실제로 없는 꽃입니다!"},
+            {q:"물은 어디서 나올까?",o:["강","우물","정수기"],c:1,e:"우물에서 나오죠!"},
+            {q:"누구의 팔은 한 번도 안 굽혀지나?",o:["로봇","의자","바나나"],c:1,e:"의자의 팔은 움직이지 않습니다!"},
+            {q:"맨날 떨어지기만 하는 것은?",o:["잎사귀","빗물","시선"],c:0,e:"낙엽은 계절마다 떨어집니다!"},
+            {q:"다섯 개의 눈을 가진 것은?",o:["영어","한글","숫자"],c:0,e:"영어의 E가 눈처럼 생겼어요!"},
+            {q:"하나도 없는데 집이라 부르는 것은?",o:["벌집","개미집","게"],c:0,e:"벌집은 벌이 없어도 벌집이라 부르죠!"},
+            {q:"귀가 없어도 듣는 것은?",o:["옥수수","귀뚜라미","눈"],c:0,e:"옥수수의 '귀'는 알갱이를 말합니다!"},
+            {q:"구멍이 많아도 물을 담을 수 있는 것은?",o:["스펀지","숟가락","쌀"],c:1,e:"작은 구멍에는 표면장력으로 물이 담깁니다!"},
+            {q:"문을 못 열어도 문이라고 부르는 것은?",o:["분문","문제","문화"],c:1,e:"문제는 '문제'라고 부르죠!"},
+            {q:"산에서 불이 나는데 누가 낼까?",o:["라이터","산불","화산"],c:2,e:"화산은 산(火)에서 불이 납니다!"},
+            {q:"머리가 없는데 머리라고 부르는 것은?",o:["못","비","리더"],c:0,e:"못의 윗부분을 '머리'라고 합니다!"},
+            {q:"흰 것 안에 검은 것이 있는 것은?",o:["태극기","팬더","농구공"],c:0,e:"태극기에 흰색과 검은색이 섞여있습니다!"},
+            {q:"이빨이 없어도 물 수 있는 것은?",o:["비","빗","강"],c:1,e:"빗(빗질)은 이빨이 많지만 '빗'(비)은 물 수 있어요!"},
+            {q:"세상에서 제일 큰 바다는?",o:["태평양","대서양","종이"],c:2,e:"종이 위의 바다가 제일 크게 보입니다!"},
+            {q:"밤에 나가는 것은?",o:["별","달","곤충"],c:0,e:"별들은 밤에만 우리 눈에 보입니다!"},
+            {q:"귀가 있어도 들을 수 없는 것은?",o:["옥수수","옥","음악"],c:0,e:"옥수수의 '귀'는 실제로 들을 수 없습니다!"},
+            {q:"음식을 못 먹어도 입이라고 부르는 것은?",o:["산","노래","강"],c:2,e:"강의 입(river mouth)은 음식을 못 먹습니다!"},
+            {q:"무엇이 많을수록 무게는 가벼울까?",o:["돌","솜","구멍"],c:2,e:"구멍이 많을수록 전체 무게는 가벼워집니다!"},
+            {q:"머리가 둘인 것은?",o:["쌍둥이","양면테이프","동전"],c:2,e:"동전은 앞면과 뒷면이 있습니다!"},
+            {q:"해가 떠도 빛이 없는 곳은?",o:["동굴","밤","우주"],c:0,e:"동굴은 지하에 있어 빛이 들어오지 않습니다!"},
+            {q:"입이 많은데 말을 못 하는 것은?",o:["냄비","물고기","사람"],c:0,e:"냄비의 입(주둥이)은 여러 개지만 말을 못 합니다!"},
+            {q:"목이 있는데 목소리가 없는 것은?",o:["병","사람","목걸이"],c:0,e:"병의 목(neck)은 목소리가 없습니다!"},
+            {q:"발이 있는데 걷지 못하는 것은?",o:["의자","자","책"],c:1,e:"자(ruler)는 발(foot)이 있지만 걷지 못합니다!"},
+            {q:"숨을 쉬지만 생명이 없는 것은?",o:["폐","선풍기","바람"],c:2,e:"바람은 '숨'이라고도 불리지만 생명이 없습니다!"},
+            {q:"무엇이 많을수록 빛이 적을까?",o:["별","촛불","구름"],c:2,e:"구름이 많을수록 빛이 가로막혀 적어집니다!"},
+            {q:"둘이 모여야 하나가 될 수 있는 것은?",o:["신발","장갑","눈"],c:1,e:"장갑 2개가 모여야 한 켤레가 됩니다!"},
+            {q:"끝이 두 개인 것은?",o:["막대","실","막대사탕"],c:0,e:"막대의 끝은 양쪽에 두 개입니다!"}
+        ];
+
+        let currentIndex = 0, score = 0, selectedQuestions = [], correctAnswerPos = -1;
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for(let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function startQuiz() {
+            const indices = questions.map((_, i) => i);
+            const selected = shuffle(indices).slice(0, 10);
+            selectedQuestions = selected.map(i => questions[i]);
+            currentIndex = 0;
+            score = 0;
+            document.getElementById('quiz').classList.add('visible');
+            document.getElementById('quiz').classList.remove('hidden');
+            document.getElementById('result').classList.remove('show');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = selectedQuestions[currentIndex];
+            const num = currentIndex + 1;
+            document.getElementById('qnum').textContent = `문제 ${num} / 10`;
+            document.getElementById('qtext').textContent = q.q;
+            document.getElementById('bar').style.width = (num / 10 * 100) + '%';
+            
+            const optionIndices = [0, 1, 2];
+            const shuffled = shuffle(optionIndices);
+            correctAnswerPos = shuffled.indexOf(q.c);
+            
+            let html = '';
+            shuffled.forEach((idx, pos) => {
+                html += `<button class="opt-btn" onclick="selectAnswer(${pos})">${q.o[idx]}</button>`;
+            });
+            document.getElementById('opts').innerHTML = html;
+            document.getElementById('msg').classList.remove('show', 'correct', 'incorrect');
+            document.getElementById('exp').classList.remove('show');
+            document.getElementById('next').classList.remove('show');
+        }
+
+        function selectAnswer(pos) {
+            const q = selectedQuestions[currentIndex];
+            const buttons = document.querySelectorAll('.opt-btn');
+            buttons.forEach(b => b.disabled = true);
+            
+            const isCorrect = pos === correctAnswerPos;
+            const msgEl = document.getElementById('msg');
+            if(isCorrect) {
+                buttons[pos].classList.add('correct');
+                msgEl.textContent = '✓ 정답입니다!';
+                msgEl.classList.add('show', 'correct');
+                score++;
+            } else {
+                buttons[pos].classList.add('incorrect');
+                buttons[correctAnswerPos].classList.add('correct');
+                msgEl.textContent = '✗ 오답입니다!';
+                msgEl.classList.add('show', 'incorrect');
+            }
+            document.getElementById('exp').textContent = q.e;
+            document.getElementById('exp').classList.add('show');
+            document.getElementById('next').classList.add('show');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if(currentIndex < 10) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const percentage = Math.round(score / 10 * 100);
+            let emoji = '😢', title = '아쉬워요!';
+            if(score === 10) { emoji = '🏆'; title = '완벽해요!'; }
+            else if(score >= 8) { emoji = '😊'; title = '훌륭해요!'; }
+            else if(score >= 6) { emoji = '😌'; title = '좋아요!'; }
+            else if(score >= 4) { emoji = '🤔'; title = '더 분발하세요!'; }
+            
+            document.getElementById('emoji').textContent = emoji;
+            document.getElementById('title').textContent = title;
+            document.getElementById('score').textContent = `점수: ${score}점 / 10점 (${percentage}%)`;
+            document.getElementById('correct').textContent = score;
+            document.getElementById('incorrect').textContent = 10 - score;
+            
+            document.getElementById('quiz').classList.add('hidden');
+            document.getElementById('quiz').classList.remove('visible');
+            document.getElementById('result').classList.add('show');
+        }
+
+        startQuiz();
+    </script>
+</body>
+</html>

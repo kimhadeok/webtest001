@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .editor-section {
+            flex: 2;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .history-section {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .toolbar {
+            margin-bottom: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+        .toolbar button {
+            background: #eee;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .toolbar button:hover {
+            background: #ddd;
+        }
+        #editor {
+            min-height: 300px;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 4px;
+            outline: none;
+            margin-bottom: 15px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-save { background-color: #2b67f6; color: white; }
+        .btn-reset { background-color: #e74c3c; color: white; }
+        
+        h2 { font-size: 1.2rem; margin-top: 0; }
+        .history-list {
+            list-style: none;
+            padding: 0;
+        }
+        .history-item {
+            background: #f9f9f9;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #2b67f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-info {
+            cursor: pointer;
+            flex: 1;
+        }
+        .history-date {
+            font-size: 0.8rem;
+            color: #888;
+            display: block;
+        }
+        .delete-hist-btn {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="editor-section">
+        <h2>문서 작성</h2>
+        <div class="toolbar">
+            <button onclick="execCmd('bold')"><i class="fa fa-bold"></i></button>
+            <button onclick="execCmd('italic')"><i class="fa fa-italic"></i></button>
+            <button onclick="execCmd('underline')"><i class="fa fa-underline"></i></button>
+            <button onclick="execCmd('justifyLeft')"><i class="fa fa-align-left"></i></button>
+            <button onclick="execCmd('justifyCenter')"><i class="fa fa-align-center"></i></button>
+            <button onclick="execCmd('insertUnorderedList')"><i class="fa fa-list-ul"></i></button>
+        </div>
+        <div id="editor" contenteditable="true"></div>
+        <div class="controls">
+            <button class="btn btn-save" onclick="saveDocument()">저장</button>
+            <button class="btn btn-reset" onclick="resetEditor()">초기화</button>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <h2>저장된 이력</h2>
+        <ul id="history-list" class="history-list">
+            <!-- 이력 항목이 여기에 추가됩니다 -->
+        </ul>
+    </div>
+</div>
+
+<script>
+    const editor = document.getElementById('editor');
+    const historyListElement = document.getElementById('history-list');
+    const STORAGE_KEY = 'web_editor_history';
+
+    // 텍스트 서식 적용 함수
+    function execCmd(command) {
+        document.execCommand(command, false, null);
+    }
+
+    // 초기화 기능
+    function resetEditor() {
+        if (confirm('작성 중인 내용을 초기화하시겠습니까?')) {
+            editor.innerHTML = '';
+            editor.focus();
+        }
+    }
+
+    // 저장 기능
+    function saveDocument() {
+        const content = editor.innerHTML;
+        if (!content.trim() || content === '<br>') {
+            alert('내용을 입력해주세요.');
+            return;
+        }
+
+        const timestamp = new Date().toLocaleString();
+        const newDoc = {
+            id: Date.now(),
+            date: timestamp,
+            content: content,
+            preview: editor.innerText.substring(0, 30) + '...'
+        };
+
+        const history = getHistory();
+        history.unshift(newDoc); // 최신순 저장
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        
+        renderHistory();
+        alert('저장되었습니다.');
+    </div>
+
+    // 로컬 스토리지 데이터 가져오기
+    function getHistory() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+    }
+
+    // 이력 삭제
+    function deleteHistory(id) {
+        if (confirm('이 항목을 삭제하시겠습니까?')) {
+            let history = getHistory();
+            history = history.filter(item => item.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            renderHistory();
+        }
+    }
+
+    // 이력 선택(불러오기)
+    function loadDocument(id) {
+        const history = getHistory();
+        const doc = history.find(item => item.id === id);
+        if (doc) {
+            if (editor.innerHTML.trim() !== '' && !confirm('현재 작성 중인 내용이 사라집니다. 불러오시겠습니까?')) {
+                return;
+            }
+            editor.innerHTML = doc.content;
+        }
+    }
+
+    // 이력 리스트 렌더링
+    function renderHistory() {
+        const history = getHistory();
+        historyListElement.innerHTML = '';
+
+        if (history.length === 0) {
+            historyListElement.innerHTML = '<li style="color:#888; text-align:center;">저장된 이력이 없습니다.</li>';
+            return;
+        }
+
+        history.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'history-info';
+            infoDiv.onclick = () => loadDocument(item.id);
+            
+            const dateSpan = document.createElement('span');
+            dateSpan.className = 'history-date';
+            dateSpan.textContent = item.date;
+            
+            const previewText = document.createTextNode(item.preview);
+            
+            infoDiv.appendChild(dateSpan);
+            infoDiv.appendChild(previewText);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-hist-btn';
+            delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                deleteHistory(item.id);
+            };
+
+            li.appendChild(infoDiv);
+            li.appendChild(delBtn);
+            historyListElement.appendChild(li);
+        });
+    }
+
+    // 초기 렌더링
+    window.onload = renderHistory;
+</script>
+
+</body>
+</html>

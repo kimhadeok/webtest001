@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>일정 메모 - 간단한 일정관리 앱</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #003366;
+            --secondary-color: #2b67f6;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --bg-color: #f8f9fa;
+            --text-color: #333;
+            --border-color: #dee2e6;
+            --light-gray: #ecf0f1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Noto Sans KR', sans-serif; 
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--text-color); 
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* 헤더 */
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            text-align: center;
+            border-left: 5px solid var(--secondary-color);
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 입력 폼 */
+        .input-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        .input-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(43, 103, 246, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 12px;
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-add:hover {
+            background: #1a50d8;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(43, 103, 246, 0.3);
+        }
+
+        /* 필터/통계 섹션 */
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.3s;
+        }
+
+        .filter-btn.active,
+        .filter-btn:hover {
+            background: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            flex: 1;
+            min-width: 120px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid var(--secondary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-card .number {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--secondary-color);
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* 메모 리스트 */
+        .memo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .memo-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--secondary-color);
+            transition: 0.3s;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .memo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .memo-card.completed {
+            background: #f0f0f0;
+            border-left-color: var(--success-color);
+        }
+
+        .memo-card.completed .memo-title {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .memo-checkbox {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            cursor: pointer;
+            accent-color: var(--success-color);
+            margin-top: 2px;
+        }
+
+        .memo-content {
+            flex: 1;
+        }
+
+        .memo-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .memo-text {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .memo-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .memo-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--light-gray);
+            border-radius: 12px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .memo-badge.high {
+            background: #ffe5e5;
+            color: var(--danger-color);
+        }
+
+        .memo-badge.medium {
+            background: #fff3e5;
+            color: var(--warning-color);
+        }
+
+        .memo-badge.low {
+            background: #e5f5e5;
+            color: var(--success-color);
+        }
+
+        .memo-date {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .memo-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-delete {
+            padding: 6px 10px;
+            background: none;
+            border: 1px solid var(--danger-color);
+            color: var(--danger-color);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.3s;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        /* 빈 상태 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #aaa;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .empty-state .hint {
+            font-size: 13px;
+            color: #bbb;
+        }
+
+        /* 카테고리 색상 */
+        .category-work { border-left-color: #3498db; }
+        .category-personal { border-left-color: #e74c3c; }
+        .category-shopping { border-left-color: #f39c12; }
+        .category-health { border-left-color: #27ae60; }
+        .category-other { border-left-color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <header>
+            <h1><i class="fa-solid fa-clipboard-list"></i> 일정 메모</h1>
+            <p>할 일을 정리하고 일정을 관리해보세요</p>
+        </header>
+
+        <!-- 입력 폼 -->
+        <div class="input-section">
+            <h2>새로운 메모 추가</h2>
+            <div class="form-group">
+                <label for="memo-title">제목</label>
+                <input type="text" id="memo-title" placeholder="메모 제목을 입력하세요" maxlength="50">
+            </div>
+
+            <div class="form-group">
+                <label for="memo-content">내용</label>
+                <textarea id="memo-content" placeholder="상세 내용을 입력하세요"></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="memo-date">날짜</label>
+                    <input type="date" id="memo-date">
+                </div>
+
+                <div class="form-group">
+                    <label for="memo-category">카테고리</label>
+                    <select id="memo-category">
+                        <option value="work">업무</option>
+                        <option value="personal">개인</option>
+                        <option value="shopping">쇼핑</option>
+                        <option value="health">건강</option>
+                        <option value="other">기타</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="memo-priority">우선순위</label>
+                    <select id="memo-priority">
+                        <option value="low">낮음</option>
+                        <option value="medium" selected>중간</option>
+                        <option value="high">높음</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-add" onclick="addMemo()">
+                <i class="fa-solid fa-plus"></i> 메모 추가
+            </button>
+        </div>
+
+        <!-- 통계 -->
+        <div class="stats" id="stats"></div>
+
+        <!-- 필터 -->
+        <div class="filter-section">
+            <button class="filter-btn active" onclick="filterMemos('all')">전체</button>
+            <button class="filter-btn" onclick="filterMemos('work')">업무</button>
+            <button class="filter-btn" onclick="filterMemos('personal')">개인</button>
+            <button class="filter-btn" onclick="filterMemos('shopping')">쇼핑</button>
+            <button class="filter-btn" onclick="filterMemos('health')">건강</button>
+            <button class="filter-btn" onclick="filterMemos('completed')">완료됨</button>
+        </div>
+
+        <!-- 메모 리스트 -->
+        <div id="memo-list-container"></div>
+    </div>
+
+    <script>
+        let memos = [];
+        let currentFilter = 'all';
+
+        // 날짜를 한국어로 포맷
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+
+            const dateOnly = date.toDateString();
+            const todayOnly = today.toDateString();
+            const tomorrowOnly = tomorrow.toDateString();
+
+            if (dateOnly === todayOnly) return '오늘';
+            if (dateOnly === tomorrowOnly) return '내일';
+            
+            return new Intl.DateTimeFormat('ko-KR', { 
+                month: 'short', 
+                day: 'numeric' 
+            }).format(date);
+        }
+
+        // 카테고리 이름
+        const categoryNames = {
+            'work': '업무',
+            'personal': '개인',
+            'shopping': '쇼핑',
+            'health': '건강',
+            'other': '기타'
+        };
+
+        const priorityNames = {
+            'low': '낮음',
+            'medium': '중간',
+            'high': '높음'
+        };
+
+        // 메모 추가
+        function addMemo() {
+            const title = document.getElementById('memo-title').value.trim();
+            const content = document.getElementById('memo-content').value.trim();
+            const date = document.getElementById('memo-date').value;
+            const category = document.getElementById('memo-category').value;
+            const priority = document.getElementById('memo-priority').value;
+
+            if (!title || !date) {
+                alert('제목과 날짜를 입력해주세요.');
+                return;
+            }
+
+            const memo = {
+                id: Date.now(),
+                title,
+                content,
+                date,
+                category,
+                priority,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+
+            memos.unshift(memo);
+            saveMemos();
+            clearForm();
+            renderMemos();
+            updateStats();
+        }
+
+        // 메모 삭제
+        function deleteMemo(id) {
+            if (!confirm('이 메모를 삭제하시겠습니까?')) return;
+            memos = memos.filter(m => m.id !== id);
+            saveMemos();
+            renderMemos();
+            updateStats();
+        }
+
+        // 메모 완료 토글
+        function toggleMemo(id) {
+            const memo = memos.find(m => m.id === id);
+            if (memo) {
+                memo.completed = !memo.completed;
+                saveMemos();
+                renderMemos();
+                updateStats();
+            }
+        }
+
+        // 필터 적용
+        function filterMemos(filter) {
+            currentFilter = filter;
+            
+            // 버튼 활성화 표시
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderMemos();
+        }
+
+        // 메모 렌더링
+        function renderMemos() {
+            const filtered = memos.filter(memo => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'completed') return memo.completed;
+                return memo.category === currentFilter;
+            });
+
+            const container = document.getElementById('memo-list-container');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-inbox"></i>
+                        <p>메모가 없습니다</p>
+                        <p class="hint">첫 번째 메모를 작성해보세요!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="memo-list">
+                    ${filtered.map(memo => `
+                        <div class="memo-card ${memo.completed ? 'completed' : ''} category-${memo.category}">
+                            <input 
+                                type="checkbox" 
+                                class="memo-checkbox" 
+                                ${memo.completed ? 'checked' : ''}
+                                onchange="toggleMemo(${memo.id})"
+                            >
+                            <div class="memo-content">
+                                <div class="memo-title">${escapeHtml(memo.title)}</div>
+                                ${memo.content ? `<div class="memo-text">${escapeHtml(memo.content)}</div>` : ''}
+                                <div class="memo-meta">
+                                    <span class="memo-badge category-${memo.category}">
+                                        <i class="fa-solid fa-tag"></i> ${categoryNames[memo.category]}
+                                    </span>
+                                    <span class="memo-badge ${memo.priority}">
+                                        <i class="fa-solid fa-flag"></i> ${priorityNames[memo.priority]}
+                                    </span>
+                                    <span class="memo-date">
+                                        <i class="fa-solid fa-calendar"></i> ${formatDate(memo.date)}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="memo-actions">
+                                <button class="btn-delete" onclick="deleteMemo(${memo.id})">
+                                    <i class="fa-solid fa-trash-can"></i> 삭제
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // 통계 업데이트
+        function updateStats() {
+            const total = memos.length;
+            const completed = memos.filter(m => m.completed).length;
+            const pending = total - completed;
+
+            document.getElementById('stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="number">${total}</div>
+                    <div class="label">전체 메모</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" style="color: var(--warning-color);">${pending}</div>
+                    <div class="label">남은 일정</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" style="color: var(--success-color);">${completed}</div>
+                    <div class="label">완료됨</div>
+                </div>
+            `;
+        }
+
+        // 폼 초기화
+        function clearForm() {
+            document.getElementById('memo-title').value = '';
+            document.getElementById('memo-content').value = '';
+            document.getElementById('memo-date').value = '';
+            document.getElementById('memo-category').value = 'work';
+            document.getElementById('memo-priority').value = 'medium';
+            document.getElementById('memo-title').focus();
+        }
+
+        // 로컬스토리지 저장
+        function saveMemos() {
+            localStorage.setItem('memos', JSON.stringify(memos));
+        }
+
+        // 로컬스토리지 불러오기
+        function loadMemos() {
+            const saved = localStorage.getItem('memos');
+            memos = saved ? JSON.parse(saved) : [];
+        }
+
+        // HTML 이스케이프
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 초기화
+        function init() {
+            // 오늘 날짜 설정
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            document.getElementById('memo-date').value = `${yyyy}-${mm}-${dd}`;
+
+            loadMemos();
+            renderMemos();
+            updateStats();
+            document.getElementById('memo-title').focus();
+        }
+
+        // 페이지 로드 시 초기화
+        window.addEventListener('load', init);
+
+        // 엔터키로 메모 추가
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                addMemo();
+            }
+        });
+    </script>
+</body>
+</html>

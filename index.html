@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+    <!-- 구글 폰트 (Poppins) 및 아이콘 (Font Awesome) 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: #1e62d0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .todo-container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .todo-input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 16px;
+            border: 1.5px solid #1e62d0;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .add-btn {
+            background-color: #2b67f6;
+            color: white;
+            border: none;
+            padding: 0 25px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .add-btn:hover {
+            background-color: #1a52cc;
+        }
+
+        .todo-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .todo-item {
+            background-color: #cee5eb;
+            border: 1px solid #b2d5de;
+            border-radius: 6px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #222222;
+            font-size: 15px;
+            gap: 12px;
+        }
+
+        .todo-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #1e62d0; /* 체크박스 색상을 메인 테마 색상으로 지정 */
+        }
+
+        .todo-text {
+            flex: 1; /* 텍스트 영역이 남은 공간을 모두 차지하도록 설정 */
+            transition: all 0.2s ease;
+        }
+
+        .todo-text.completed {
+            text-decoration: line-through;
+            color: #7a9ba5; /* 완료 시 텍스트 색상을 흐리게 변경 */
+        }
+
+        .delete-btn {
+            background-color: #121093;
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background-color: #0b0a66;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="todo-container">
+        <!-- 입력 창 및 추가 버튼 -->
+        <div class="input-section">
+            <input type="text" id="todo-input" class="todo-input" placeholder="할 일을 입력하세요" value="1 hours">
+            <button id="add-btn" class="add-btn">Add</button>
+        </div>
+
+        <!-- 할 일 목록 리스트 -->
+        <ul id="todo-list" class="todo-list">
+            <li class="todo-item">
+                <input type="checkbox" class="todo-checkbox">
+                <span class="todo-text">I will wake up at 8 in the morning</span>
+                <button class="delete-btn"><i class="fa-regular fa-trash-can"></i></button>
+            </li>
+            <li class="todo-item">
+                <input type="checkbox" class="todo-checkbox">
+                <span class="todo-text">I will practice html for 1 hour</span>
+                <button class="delete-btn"><i class="fa-regular fa-trash-can"></i></button>
+            </li>
+            <li class="todo-item">
+                <input type="checkbox" class="todo-checkbox">
+                <span class="todo-text">I will give time for 2 hours css</span>
+                <button class="delete-btn"><i class="fa-regular fa-trash-can"></i></button>
+            </li>
+            <li class="todo-item">
+                <input type="checkbox" class="todo-checkbox">
+                <span class="todo-text">Then I will have breakfast</span>
+                <button class="delete-btn"><i class="fa-regular fa-trash-can"></i></button>
+            </li>
+        </ul>
+    </div>
+
+    <script>
+        const todoInput = document.getElementById('todo-input');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+
+        // 새로운 할 일 추가 함수
+        function addTodo() {
+            const todoText = todoInput.value.trim();
+            if (todoText === '') return;
+
+            // 리스트 아이템 생성
+            const li = document.createElement('li');
+            li.className = 'todo-item';
+
+            // 체크박스 생성 및 이벤트 연결
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.className = 'todo-checkbox';
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    span.classList.add('completed');
+                } else {
+                    span.classList.remove('completed');
+                }
+            });
+
+            // 텍스트 영역 생성
+            const span = document.createElement('span');
+            span.className = 'todo-text';
+            span.textContent = todoText;
+
+            // 삭제 버튼 생성
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
+
+            // 삭제 이벤트 연결
+            deleteBtn.addEventListener('click', () => {
+                li.remove();
+            });
+
+            // 요소 조립 및 추가
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            li.appendChild(deleteBtn);
+            todoList.appendChild(li);
+
+            // 입력창 초기화 및 포커스
+            todoInput.value = '';
+            todoInput.focus();
+        }
+
+        // 버튼 클릭 및 엔터키 이벤트 리스너
+        addBtn.addEventListener('click', addTodo);
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        // 기존에 정적으로 존재하는 삭제 버튼들에도 이벤트 연결
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.currentTarget.parentElement.remove();
+            });
+        });
+
+        // 기존에 정적으로 존재하는 체크박스들에도 이벤트 연결
+        document.querySelectorAll('.todo-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const textSpan = this.nextElementSibling;
+                if (this.checked) {
+                    textSpan.classList.add('completed');
+                } else {
+                    textSpan.classList.remove('completed');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
